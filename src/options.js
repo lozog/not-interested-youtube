@@ -59,12 +59,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     storage.sync.get("nahButtonLabel", (data) => {
         document.getElementById("nah-button-label").value =
-            data.nahButtonLabel || "👎";
+            data.nahButtonLabel === "👎" ? "" : data.nahButtonLabel || "";
     });
 
     storage.sync.get("channelButtonLabel", (data) => {
         document.getElementById("channel-button-label").value =
-            data.channelButtonLabel || "❌";
+            data.channelButtonLabel === "❌"
+                ? ""
+                : data.channelButtonLabel || "";
     });
 
     storage.sync.get("isTouchscreenEnabled", (data) => {
