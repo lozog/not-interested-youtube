@@ -70,25 +70,30 @@
 
     const styleEl = document.createElement("style");
     styleEl.textContent = `
+        .nah-actions {
+            display: flex;
+            gap: 4px;
+            margin-top: 4px;
+        }
         .nah-btn {
-            position: absolute;
-            right: 0px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
             background: none;
             border: none;
+            border-radius: 999px;
             cursor: pointer;
-            opacity: 0.5;
-            color: #f1f1f1;
+            font-size: 16px;
+            color: var(--yt-spec-text-secondary, #888);
         }
         .nah-btn:hover {
-            opacity: 1;
+            color: var(--yt-spec-text-primary, currentColor);
+            background: rgba(128, 128, 128, 0.2);
         }
-
-        .btn-top {
-            top: 45px;
-        }
-
-        .btn-bottom {
-            top: 65px;
+        .nah-btn svg {
+            width: 1em;
+            height: 1em;
         }
 
         .hide-popup {
@@ -130,6 +135,29 @@
         }
     }
 
+    function createIcon(actionType) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        const attributes = {
+            viewBox: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            "stroke-width": "2",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            "aria-hidden": "true",
+        };
+        for (const [name, value] of Object.entries(attributes)) {
+            svg.setAttribute(name, value);
+        }
+        for (const d of ICON_PATHS[actionType]) {
+            const path = document.createElementNS(ns, "path");
+            path.setAttribute("d", d);
+            svg.appendChild(path);
+        }
+        return svg;
+    }
+
     async function addNahBtns(videoBoxSelector) {
         const nahButtonLabel = (await getFromStorage("nahButtonLabel")) || "👎";
         const nahButton = {
@@ -137,6 +165,7 @@
             cssClass: "btn-top",
             textContent: nahButtonLabel,
             title: "Not interested",
+            icon: "nah",
         };
         const channelButtonLabel =
             (await getFromStorage("channelButtonLabel")) || "❌";
@@ -145,6 +174,7 @@
             cssClass: "btn-bottom",
             textContent: channelButtonLabel,
             title: "Don't recommend channel",
+            icon: "channel",
         };
         const btnsToAdd = [];
         const shouldHideNahButtonUserPreference = await getFromStorage(
@@ -191,14 +221,31 @@
                             if (isMix) return;
                         }
 
+                        let actions = vidBox.querySelector(".nah-actions");
+                        if (!actions) {
+                            vidBox.classList.add("nah-card");
+                            actions = document.createElement("div");
+                            actions.classList.add("nah-actions");
+                            // put the row in the card's text column so the card grows to fit it
+                            const textColumn = vidBox.querySelector(
+                                ".ytLockupMetadataViewModelTextContainer, #meta",
+                            );
+                            (textColumn || vidBox).appendChild(actions);
+                        }
+
                         const button = document.createElement("button");
                         button.classList.add("nah-btn");
                         button.classList.add(btnToAdd.cssClass);
-                        button.textContent = btnToAdd.textContent;
+                        // the emoji defaults stand for the icons
+                        if (["👎", "❌"].includes(btnToAdd.textContent)) {
+                            button.appendChild(createIcon(btnToAdd.icon));
+                        } else {
+                            button.textContent = btnToAdd.textContent;
+                        }
                         button.onclick = btnToAdd.onClick;
                         button.title = btnToAdd.title;
                         if (fontSize) button.style.fontSize = fontSize;
-                        vidBox.appendChild(button);
+                        actions.appendChild(button);
                     });
             }
         } catch (err) {
@@ -231,7 +278,8 @@
                 // homepage, recommended videos
                 ".ytLockupMetadataViewModelMenuButton button",
             ];
-            const menuButton = event.target.parentElement.querySelector(
+            const card = event.currentTarget.closest(".nah-card");
+            const menuButton = card.querySelector(
                 menuButtonSelectors.join(","),
             );
 
