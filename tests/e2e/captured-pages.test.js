@@ -1,5 +1,6 @@
-// Button injection on the homepage, against a captured YouTube homepage
-// (tests/e2e/pages/youtube-home-en.html).
+// Button injection and clicks on captured YouTube pages (tests/e2e/pages/).
+// Each entry in CAPTURED_PAGES is one capture, with the buttons every tile
+// should get and the menu item each button should click.
 
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -14,66 +15,74 @@ const {
 // nah.js scans for tiles every 2s (see the setInterval in nah.js).
 const SCAN_INTERVAL_MS = 2000;
 
-// Each extension button, and the menu item it should click.
-const CLICK_CASES = [
+const NAH = { button: "👎", selector: ".nah-btn.btn-top" };
+const CHANNEL = { button: "❌", selector: ".nah-btn.btn-bottom" };
+
+const CAPTURED_PAGES = [
     {
-        button: "👎",
-        selector: ".nah-btn.btn-top",
-        menuItem: "Not interested",
-    },
-    {
-        button: "❌",
-        selector: ".nah-btn.btn-bottom",
-        menuItem: "Don't recommend channel",
+        name: "homepage",
+        path: "/",
+        file: "youtube-home-en.html",
+        tileButtons: { top: ["👎"], bottom: ["❌"] },
+        clicks: [
+            { ...NAH, menuItem: "Not interested" },
+            { ...CHANNEL, menuItem: "Don't recommend channel" },
+        ],
     },
 ];
 
-for (const browserName of BROWSERS) {
-    describe(`${browserName}: homepage`, () => {
+// Opens a captured page at its youtube.com address.
+async function openCapturedPage(browser, { path, file }) {
+    const tab = await openYouTubeTab(browser, { [path]: file });
+    await tab.goto(`https://www.youtube.com${path}`);
+    return tab;
+}
+
+// Every captured page, in every browser.
+const RUNS = BROWSERS.flatMap((browserName) =>
+    CAPTURED_PAGES.map((captured) => [browserName, captured]),
+);
+
+for (const [browserName, captured] of RUNS) {
+    describe(`${browserName}: ${captured.name}`, () => {
         let browser;
         let page;
         before(async () => {
             browser = await launchWithExtension(browserName);
-            page = await openYouTubeTab(browser, {
-                "/": "youtube-home-en.html",
-            });
-            await page.goto("https://www.youtube.com/");
+            page = await openCapturedPage(browser, captured);
             await page.waitForSelector(".nah-btn", { timeout: 5000 });
         });
         after(async () => {
             await browser?.close();
         });
 
-        test("every tile gets one 👎 and one ❌", async () => {
+        const expected = [
+            ...captured.tileButtons.top,
+            ...captured.tileButtons.bottom,
+        ].join(" and ");
+
+        test(`every tile gets ${expected}`, async () => {
             const tiles = await buttonsPerTile(page);
             assert.ok(tiles.length > 0, "no tiles found in the page");
             for (const [i, tile] of tiles.entries()) {
-                assert.deepEqual(
-                    tile,
-                    { top: ["👎"], bottom: ["❌"] },
-                    `tile ${i}`,
-                );
+                assert.deepEqual(tile, captured.tileButtons, `tile ${i}`);
             }
         });
 
         test("re-scanning doesn't add duplicate buttons", async () => {
             await sleep(SCAN_INTERVAL_MS * 1.5);
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
-                assert.equal(tile.top.length, 1, `tile ${i} 👎 count`);
-                assert.equal(tile.bottom.length, 1, `tile ${i} ❌ count`);
+                assert.deepEqual(tile, captured.tileButtons, `tile ${i}`);
             }
         });
 
-        for (const { button, selector, menuItem } of CLICK_CASES) {
+        for (const { button, selector, menuItem } of captured.clicks) {
             describe(`clicking ${button}`, () => {
                 let tab;
                 let standIn;
                 before(async () => {
                     // A fresh tab, so clicking doesn't affect other tests.
-                    tab = await openYouTubeTab(browser, {
-                        "/": "youtube-home-en.html",
-                    });
-                    await tab.goto("https://www.youtube.com/");
+                    tab = await openCapturedPage(browser, captured);
                     const nahButton = await tab.waitForSelector(selector, {
                         timeout: 5000,
                     });
