@@ -4,7 +4,12 @@
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { setTimeout: sleep } = require("node:timers/promises");
-const { BROWSERS, launchWithExtension, openYouTubeTab } = require("./browser");
+const {
+    BROWSERS,
+    launchWithExtension,
+    openYouTubeTab,
+    buttonsPerTile,
+} = require("./browser");
 
 // nah.js scans for tiles every 2s (see the setInterval in nah.js).
 const SCAN_INTERVAL_MS = 2000;
@@ -22,23 +27,6 @@ const CLICK_CASES = [
         menuItem: "Don't recommend channel",
     },
 ];
-
-// For each element nah.js adds buttons to, the text of the 👎 (btn-top) and
-// ❌ (btn-bottom) buttons it contains.
-function buttonsPerTile(page) {
-    return page.evaluate(() =>
-        [...document.querySelectorAll("yt-lockup-metadata-view-model")].map(
-            (target) => ({
-                top: [...target.querySelectorAll(".nah-btn.btn-top")].map(
-                    (b) => b.textContent,
-                ),
-                bottom: [...target.querySelectorAll(".nah-btn.btn-bottom")].map(
-                    (b) => b.textContent,
-                ),
-            }),
-        ),
-    );
-}
 
 for (const browserName of BROWSERS) {
     describe(`${browserName}: homepage`, () => {

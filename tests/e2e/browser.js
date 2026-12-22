@@ -27,6 +27,17 @@ const BROWSERS = (process.env.E2E_BROWSERS ?? "chrome,firefox")
 // follow along. Headless is the default.
 const HEADFUL = process.env.E2E_HEADFUL === "1";
 
+// Firefox gives each extension a random internal UUID, used in its page
+// addresses (moz-extension://<uuid>/). Pin it, so the options page has a
+// known address. The key is the extension's ID from the manifest.
+const FIREFOX_EXTENSION_UUID = "8f1f6c7e-0000-4000-8000-00000000ab01";
+const GECKO_ID = JSON.parse(
+    fs.readFileSync(path.join(EXTENSION_PATH, "manifest.json"), "utf8"),
+).browser_specific_settings.gecko.id;
+
+// Each launched browser's extension page base URL, for openOptionsPage().
+const extensionBaseUrls = new WeakMap();
+
 // userDataDir: a browser profile to reuse, e.g. a signed-in one for the live
 // tests. Omit it for a fresh, throwaway profile.
 async function launchWithExtension(browserName, { userDataDir } = {}) {
@@ -40,10 +51,52 @@ async function launchWithExtension(browserName, { userDataDir } = {}) {
         pipe: true,
         // Mute audio (the live tests open a real, autoplaying watch page).
         args: browserName === "chrome" ? ["--mute-audio"] : [],
-        extraPrefsFirefox: { "media.volume_scale": "0.0" },
+        extraPrefsFirefox: {
+            "media.volume_scale": "0.0",
+            "extensions.webextensions.uuids": JSON.stringify({
+                [GECKO_ID]: FIREFOX_EXTENSION_UUID,
+            }),
+        },
+        // Firefox's automation refuses to open moz-extension:// pages (such
+        // as the options page) unless this is set.
+        env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
     });
-    await browser.installExtension(EXTENSION_PATH);
+    const extension = await browser.installExtension(EXTENSION_PATH);
+    extensionBaseUrls.set(
+        browser,
+        browserName === "chrome"
+            ? `chrome-extension://${extension.id}`
+            : `moz-extension://${FIREFOX_EXTENSION_UUID}`,
+    );
     return browser;
+}
+
+// Opens the extension's options page (src/options.html) in a new tab, once
+// it has loaded the saved settings into its fields.
+async function openOptionsPage(browser) {
+    const page = await browser.newPage();
+    // Not awaited: in Firefox the navigation moves the tab to the extension's
+    // process and reports "Frame detached", though the page loads fine.
+    page.goto(`${extensionBaseUrls.get(browser)}/options.html`).catch(() => {});
+    // Firefox swaps the tab's page mid-navigation, which can break a wait
+    // that started too early, so retry until the page is there.
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+        try {
+            await page.waitForSelector("#save", { timeout: 2000 });
+            break;
+        } catch (err) {
+            if (Date.now() > deadline) throw err;
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+    }
+    // options.js reads each setting with storage.sync.get() on load. A get
+    // of our own resolves after those, so the fields are filled in by then.
+    await page.evaluate(() => {
+        const api = typeof browser !== "undefined" ? browser : chrome;
+        return new Promise((resolve) => api.storage.sync.get(null, resolve));
+    });
+    return page;
 }
 
 // Opens a new tab that serves saved pages for youtube.com paths, e.g.
@@ -70,4 +123,27 @@ async function openYouTubeTab(browser, routes) {
     return page;
 }
 
-module.exports = { BROWSERS, launchWithExtension, openYouTubeTab };
+// For each element nah.js adds buttons to on the homepage, the text of the 👎
+// (btn-top) and ❌ (btn-bottom) buttons it contains.
+function buttonsPerTile(page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll("yt-lockup-metadata-view-model")].map(
+            (target) => ({
+                top: [...target.querySelectorAll(".nah-btn.btn-top")].map(
+                    (b) => b.textContent,
+                ),
+                bottom: [...target.querySelectorAll(".nah-btn.btn-bottom")].map(
+                    (b) => b.textContent,
+                ),
+            }),
+        ),
+    );
+}
+
+module.exports = {
+    BROWSERS,
+    launchWithExtension,
+    openYouTubeTab,
+    openOptionsPage,
+    buttonsPerTile,
+};
