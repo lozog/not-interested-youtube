@@ -38,6 +38,17 @@ const CAPTURED_PAGES = [
         tileButtons: { top: ["👎"], bottom: [] },
         clicks: [{ ...NAH, menuItem: "Hide" }],
     },
+    {
+        // nah.js picks labels by <html lang>, here "vi-VN".
+        name: "homepage (Vietnamese)",
+        path: "/",
+        file: "youtube-home-vi-VN.html",
+        tileButtons: { top: ["👎"], bottom: ["❌"] },
+        clicks: [
+            { ...NAH, menuItem: "Không quan tâm" },
+            { ...CHANNEL, menuItem: "Không đề xuất kênh này" },
+        ],
+    },
 ];
 
 // Opens a captured page at its youtube.com address.
