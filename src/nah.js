@@ -223,7 +223,6 @@
 
                         let actions = vidBox.querySelector(".nah-actions");
                         if (!actions) {
-                            vidBox.classList.add("nah-card");
                             actions = document.createElement("div");
                             actions.classList.add("nah-actions");
                             // put the row in the card's text column so the card grows to fit it
@@ -242,7 +241,10 @@
                         } else {
                             button.textContent = btnToAdd.textContent;
                         }
-                        button.onclick = btnToAdd.onClick;
+                        // pass the tile itself: a class on YouTube's element
+                        // could be wiped when YouTube re-renders it
+                        button.onclick = (event) =>
+                            btnToAdd.onClick(event, vidBox);
                         button.title = btnToAdd.title;
                         if (fontSize) button.style.fontSize = fontSize;
                         actions.appendChild(button);
@@ -263,7 +265,7 @@
     }
 
     function actionNah(actionType) {
-        return async (event) => {
+        return async (event, card) => {
             event.preventDefault();
             // Don't stop propagation - it breaks YouTube's event handling
 
@@ -278,7 +280,6 @@
                 // homepage, recommended videos
                 ".ytLockupMetadataViewModelMenuButton button",
             ];
-            const card = event.currentTarget.closest(".nah-card");
             const menuButton = card.querySelector(
                 menuButtonSelectors.join(","),
             );
