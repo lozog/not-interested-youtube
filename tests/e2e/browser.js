@@ -90,6 +90,12 @@ async function openOptionsPage(browser) {
             await new Promise((resolve) => setTimeout(resolve, 100));
         }
     }
+    // The Save button comes before <script src="options.js"> in the page, so
+    // wait for the whole page, or Save may be clicked before options.js has
+    // attached its click handler.
+    await page.waitForFunction(() => document.readyState === "complete", {
+        timeout: 5000,
+    });
     // options.js reads each setting with storage.sync.get() on load. A get
     // of our own resolves after those, so the fields are filled in by then.
     await page.evaluate(() => {

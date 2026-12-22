@@ -32,13 +32,34 @@ async function saveSettings(browser, changes) {
                 else input.value = value;
             }
         }, values);
-        await options.click("#save");
-        await options.waitForFunction(
-            () =>
-                document.getElementById("status").textContent ===
-                "Settings saved!",
-            { timeout: 5000 },
-        );
+        // Clicked through the DOM: where the button sits on screen isn't
+        // what these tests check.
+        await options.$eval("#save", (button) => button.click());
+        try {
+            await options.waitForFunction(
+                () =>
+                    document.getElementById("status").textContent ===
+                    "Settings saved!",
+                { timeout: 5000 },
+            );
+        } catch (err) {
+            // Say what state the page was in, to tell apart a click that
+            // did nothing from a save that never finished.
+            const state = await options.evaluate(async () => {
+                const api = typeof browser !== "undefined" ? browser : chrome;
+                return {
+                    readyState: document.readyState,
+                    status: document.getElementById("status").textContent,
+                    storage: await new Promise((resolve) =>
+                        api.storage.sync.get(null, resolve),
+                    ),
+                };
+            });
+            throw new Error(
+                `Options page never showed "Settings saved!": ${JSON.stringify(state)}`,
+                { cause: err },
+            );
+        }
     } finally {
         await options.close();
     }
