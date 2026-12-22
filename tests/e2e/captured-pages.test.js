@@ -147,5 +147,61 @@ for (const [browserName, captured] of RUNS) {
                 });
             });
         }
+
+        test("a tile with no ⋮ button leaves popups visible", async () => {
+            const tab = await openCapturedPage(browser, captured);
+            try {
+                const nahButton = await tab.waitForSelector(NAH.selector, {
+                    timeout: 5000,
+                });
+                // As if YouTube changed its ⋮ button: remove every one that
+                // nah.js's selectors (in actionNah) would find.
+                await tab.evaluate(() => {
+                    for (const el of document.querySelectorAll(
+                        "#menu #button yt-icon, .ytLockupMetadataViewModelMenuButton button",
+                    )) {
+                        el.remove();
+                    }
+                });
+                await nahButton.evaluate((el) => el.click());
+                // Give the click handler time to finish.
+                await sleep(500);
+                const state = await tab.evaluate(() => ({
+                    popupHidden: document
+                        .querySelector("ytd-popup-container")
+                        .classList.contains("hide-popup"),
+                    menuOpens: window.__standIn.menuOpens,
+                }));
+                assert.deepEqual(state, { popupHidden: false, menuOpens: 0 });
+            } finally {
+                await tab.close();
+            }
+        });
+
+        test("clicking works on a page with no video preview", async () => {
+            const tab = await openCapturedPage(browser, captured);
+            // Uncaught errors, including ones thrown in nah.js.
+            const errors = [];
+            tab.on("pageerror", (err) => errors.push(err.message ?? err));
+            try {
+                const nahButton = await tab.waitForSelector(NAH.selector, {
+                    timeout: 5000,
+                });
+                // As if the page has no ytd-video-preview element.
+                await tab.evaluate(() =>
+                    document.querySelector("ytd-video-preview")?.remove(),
+                );
+                await nahButton.evaluate((el) => el.click());
+                await tab.waitForFunction(
+                    () => window.__standIn.clicks.length > 0,
+                    { timeout: 5000 },
+                );
+                // Give the click handler time to finish.
+                await sleep(500);
+                assert.deepEqual(errors, []);
+            } finally {
+                await tab.close();
+            }
+        });
     });
 }

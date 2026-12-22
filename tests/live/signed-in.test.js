@@ -7,7 +7,8 @@
 //   labels nah.js matches, for the page's language.
 // - 👎 and ❌ sit inside their tile on the homepage.
 // - A real mouse click on 👎 on the homepage makes YouTube remove the video.
-//   This marks a video "Not interested" on the test account on every run.
+//   The test then clicks Undo, so the test account doesn't collect a
+//   "Not interested" on every run.
 
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -27,6 +28,36 @@ const { LABELS } = loadConstants();
 // Looks up labels the way nah.js does: the full tag, then the base language.
 function labelsFor(lang) {
     return LABELS[lang] ?? LABELS[lang.split("-")[0]];
+}
+
+// Clicks Undo in the "Video removed" notice YouTube put in the tile, so the
+// test account doesn't keep the "Not interested", and waits for the video to
+// come back. Undo is the notice's first button (before "Tell us why"); found
+// by position, since its label is in the page's language.
+async function undoRemoval(page, tile, title) {
+    const undo = await tile.evaluateHandle((el) =>
+        el?.isConnected
+            ? el.querySelector("notification-multi-action-renderer button")
+            : null,
+    );
+    if (!(await undo.evaluate((el) => !!el))) {
+        throw new Error(
+            `Couldn't undo: no "Video removed" notice with buttons. "${title}" stays marked Not interested on the test account.`,
+        );
+    }
+    await undo.click();
+    try {
+        await page.waitForFunction(
+            (el, oldTitle) => el.textContent.includes(oldTitle),
+            { timeout: TIMEOUT_MS },
+            tile,
+            title,
+        );
+    } catch {
+        throw new Error(
+            `Clicked the notice's first button, but "${title}" didn't come back: is it still Undo? The video may stay marked Not interested on the test account.`,
+        );
+    }
 }
 
 for (const browserName of BROWSERS) {
@@ -132,6 +163,10 @@ for (const browserName of BROWSERS) {
                 return;
             }
             const home = await browser.newPage();
+            let tile;
+            let title;
+            let removed = false;
+            let passed = false;
             try {
                 await home.goto("https://www.youtube.com/", {
                     waitUntil: "domcontentloaded",
@@ -143,14 +178,14 @@ for (const browserName of BROWSERS) {
 
                 // The first homepage tile with a 👎, and its title, to
                 // recognise when YouTube has replaced it.
-                const tile = await home.evaluateHandle(() =>
+                tile = await home.evaluateHandle(() =>
                     document
                         .querySelector(
                             "ytd-rich-item-renderer .nah-btn.btn-top",
                         )
                         .closest("ytd-rich-item-renderer"),
                 );
-                const title = await tile.evaluate(
+                title = await tile.evaluate(
                     (el) => el.querySelector("h3")?.textContent.trim() ?? "",
                 );
                 assert.ok(title, "the tile has no title to check against");
@@ -171,6 +206,7 @@ for (const browserName of BROWSERS) {
                     tile,
                     title,
                 );
+                removed = true;
                 // And nah.js un-hides the popup container afterwards.
                 await home.waitForFunction(
                     () =>
@@ -179,8 +215,17 @@ for (const browserName of BROWSERS) {
                             ?.classList.contains("hide-popup"),
                     { timeout: TIMEOUT_MS },
                 );
+                passed = true;
             } finally {
-                await home.close();
+                try {
+                    if (removed) await undoRemoval(home, tile, title);
+                } catch (err) {
+                    // Don't hide the test's own failure behind the cleanup's.
+                    if (passed) throw err;
+                    t.diagnostic(err.message);
+                } finally {
+                    await home.close();
+                }
             }
         });
     });
