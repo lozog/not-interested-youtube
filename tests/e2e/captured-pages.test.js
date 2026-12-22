@@ -29,6 +29,15 @@ const CAPTURED_PAGES = [
             { ...CHANNEL, menuItem: "Don't recommend channel" },
         ],
     },
+    {
+        // nah.js uses SUBSCRIPTION_LABELS here and adds no ❌: the
+        // subscriptions menu has no "Don't recommend channel".
+        name: "subscriptions",
+        path: "/feed/subscriptions",
+        file: "youtube-subscriptions-en.html",
+        tileButtons: { top: ["👎"], bottom: [] },
+        clicks: [{ ...NAH, menuItem: "Hide" }],
+    },
 ];
 
 // Opens a captured page at its youtube.com address.
