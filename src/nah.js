@@ -269,10 +269,6 @@
             event.preventDefault();
             // Don't stop propagation - it breaks YouTube's event handling
 
-            // prevent popup from appearing when custom button is pressed
-            const popupWrapper = document.querySelector("ytd-popup-container");
-            logger("popupWrapper", popupWrapper);
-            popupWrapper.classList.add("hide-popup");
             const menuButtonSelectors = [
                 // subscriptions page
                 "#menu #button yt-icon",
@@ -289,8 +285,8 @@
                 return;
             }
 
-            logger("actionNah pressing button");
-            await clickButton(menuButton);
+            const popupWrapper = document.querySelector("ytd-popup-container");
+            logger("popupWrapper", popupWrapper);
 
             const MAX_RETRIES = 10;
             const INITIAL_DELAY_MS = 20;
@@ -371,7 +367,14 @@
                 }
             };
 
+            // prevent popup from appearing when custom button is pressed.
+            // Hidden only once the menu button is found, and inside the try,
+            // so the finally always shows popups again.
+            popupWrapper.classList.add("hide-popup");
             try {
+                logger("actionNah pressing button");
+                await clickButton(menuButton);
+
                 for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
                     const delay =
                         attempt === 0
