@@ -12,7 +12,7 @@ Forked from https://github.com/gurinderhans/not-interested
 
 ## **after: 1 step**
 
-<img src="img/after.jpg" width=300 />
+<img src="img/after.png" width=300 />
 
 ## Manual Install
 
