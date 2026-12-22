@@ -5,6 +5,7 @@
 // Checks the parts the logged-out test can't:
 // - YouTube's ⋮ menu has the "Not interested" and "Don't recommend channel"
 //   labels nah.js matches, for the page's language.
+// - 👎 and ❌ sit inside their tile on the homepage.
 // - A real mouse click on 👎 on the homepage makes YouTube remove the video.
 //   This marks a video "Not interested" on the test account on every run.
 
@@ -13,6 +14,7 @@ const assert = require("node:assert/strict");
 const { BROWSERS, launchWithExtension } = require("../e2e/browser");
 const { loadConstants } = require("../load-constants");
 const { profileDir, hasProfile, isSignedIn } = require("./profiles");
+const { buttonsOutsideTheirTile } = require("./layout");
 
 const WATCH_URL =
     process.env.LIVE_URL ?? "https://www.youtube.com/watch?v=jNQXAC9IVRw";
@@ -101,6 +103,26 @@ for (const browserName of BROWSERS) {
                     lowered.includes(expected[key].toLowerCase()),
                     `menu has no "${expected[key]}" (${lang}). Menu items: ${JSON.stringify(items)}`,
                 );
+            }
+        });
+
+        test("homepage: 👎 and ❌ sit inside their tile", async (t) => {
+            if (!signedIn) {
+                t.skip(`the saved session has expired, ${LOGIN_HINT}`);
+                return;
+            }
+            const home = await browser.newPage();
+            try {
+                await home.goto("https://www.youtube.com/", {
+                    waitUntil: "domcontentloaded",
+                });
+                await home.waitForSelector(
+                    "ytd-rich-item-renderer .nah-btn.btn-top",
+                    { timeout: TIMEOUT_MS },
+                );
+                assert.deepEqual(await buttonsOutsideTheirTile(home), []);
+            } finally {
+                await home.close();
             }
         });
 
