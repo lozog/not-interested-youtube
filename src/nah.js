@@ -357,9 +357,10 @@
                     logger("clicking", notInterestedBtn.textContent.trim());
                     await clickButton(notInterestedBtn);
 
+                    // the page may have no preview element
                     const videoPreview =
                         document.querySelector("ytd-video-preview");
-                    videoPreview.hidden = true;
+                    if (videoPreview) videoPreview.hidden = true;
                     return true;
                 } else {
                     logger("could not find notInterestedBtn");
