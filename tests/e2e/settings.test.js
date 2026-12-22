@@ -9,6 +9,7 @@ const {
     openYouTubeTab,
     openOptionsPage,
     buttonsPerTile,
+    ICON,
 } = require("./browser");
 
 // The options page fields, with the values a fresh install shows.
@@ -16,8 +17,8 @@ const DEFAULTS = {
     "#font-size": "",
     "#hide-nah-button": false,
     "#hide-channel-button": false,
-    "#nah-button-label": "👎",
-    "#channel-button-label": "❌",
+    "#nah-button-label": "",
+    "#channel-button-label": "",
 };
 
 // Fills in the options page (defaults plus `changes`) and clicks Save.
@@ -91,7 +92,7 @@ for (const browserName of BROWSERS) {
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
                 assert.deepEqual(
                     tile,
-                    { top: [], bottom: ["❌"] },
+                    { top: [], bottom: [ICON] },
                     `tile ${i}`,
                 );
             }
@@ -104,7 +105,7 @@ for (const browserName of BROWSERS) {
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
                 assert.deepEqual(
                     tile,
-                    { top: ["👎"], bottom: [] },
+                    { top: [ICON], bottom: [] },
                     `tile ${i}`,
                 );
             }
@@ -125,6 +126,32 @@ for (const browserName of BROWSERS) {
                 );
             }
             await page.close();
+        });
+
+        test("labels saved as 👎 and ❌ by older versions show the icons", async () => {
+            // Older versions filled the label fields with 👎 and ❌, so they
+            // were saved along with the other settings.
+            await saveSettings(browser, {
+                "#nah-button-label": "👎",
+                "#channel-button-label": "❌",
+            });
+            const page = await openHomepage(browser);
+            for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
+                assert.deepEqual(
+                    tile,
+                    { top: [ICON], bottom: [ICON] },
+                    `tile ${i}`,
+                );
+            }
+            await page.close();
+
+            const options = await openOptionsPage(browser);
+            const shown = await options.evaluate(() => [
+                document.getElementById("nah-button-label").value,
+                document.getElementById("channel-button-label").value,
+            ]);
+            await options.close();
+            assert.deepEqual(shown, ["", ""]);
         });
 
         test("button size sets the font size", async () => {

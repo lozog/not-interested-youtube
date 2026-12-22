@@ -129,21 +129,25 @@ async function openYouTubeTab(browser, routes) {
     return page;
 }
 
-// For each element nah.js adds buttons to on the homepage, the text of the 👎
-// (btn-top) and ❌ (btn-bottom) buttons it contains.
+// What buttonsPerTile reports for a button showing its default icon instead
+// of a text label.
+const ICON = "<icon>";
+
+// For each element nah.js adds buttons to on the homepage, the labels of the 👎
+// (btn-top) and ❌ (btn-bottom) buttons it contains: their text, or ICON.
 function buttonsPerTile(page) {
-    return page.evaluate(() =>
-        [...document.querySelectorAll("yt-lockup-metadata-view-model")].map(
-            (target) => ({
-                top: [...target.querySelectorAll(".nah-btn.btn-top")].map(
-                    (b) => b.textContent,
-                ),
-                bottom: [...target.querySelectorAll(".nah-btn.btn-bottom")].map(
-                    (b) => b.textContent,
-                ),
-            }),
-        ),
-    );
+    return page.evaluate((icon) => {
+        const label = (b) =>
+            b.textContent || (b.querySelector("svg") ? icon : "");
+        return [
+            ...document.querySelectorAll("yt-lockup-metadata-view-model"),
+        ].map((target) => ({
+            top: [...target.querySelectorAll(".nah-btn.btn-top")].map(label),
+            bottom: [...target.querySelectorAll(".nah-btn.btn-bottom")].map(
+                label,
+            ),
+        }));
+    }, ICON);
 }
 
 module.exports = {
@@ -152,4 +156,5 @@ module.exports = {
     openYouTubeTab,
     openOptionsPage,
     buttonsPerTile,
+    ICON,
 };

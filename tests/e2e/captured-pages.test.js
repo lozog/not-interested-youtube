@@ -10,6 +10,7 @@ const {
     launchWithExtension,
     openYouTubeTab,
     buttonsPerTile,
+    ICON,
 } = require("./browser");
 
 // nah.js scans for tiles every 2s (see the setInterval in nah.js).
@@ -23,7 +24,7 @@ const CAPTURED_PAGES = [
         name: "homepage",
         path: "/",
         file: "youtube-home-en.html",
-        tileButtons: { top: ["👎"], bottom: ["❌"] },
+        tileButtons: { top: [ICON], bottom: [ICON] },
         clicks: [
             { ...NAH, menuItem: "Not interested" },
             { ...CHANNEL, menuItem: "Don't recommend channel" },
@@ -35,7 +36,7 @@ const CAPTURED_PAGES = [
         name: "subscriptions",
         path: "/feed/subscriptions",
         file: "youtube-subscriptions-en.html",
-        tileButtons: { top: ["👎"], bottom: [] },
+        tileButtons: { top: [ICON], bottom: [] },
         clicks: [{ ...NAH, menuItem: "Hide" }],
     },
     {
@@ -43,7 +44,7 @@ const CAPTURED_PAGES = [
         name: "homepage (Vietnamese)",
         path: "/",
         file: "youtube-home-vi-VN.html",
-        tileButtons: { top: ["👎"], bottom: ["❌"] },
+        tileButtons: { top: [ICON], bottom: [ICON] },
         clicks: [
             { ...NAH, menuItem: "Không quan tâm" },
             { ...CHANNEL, menuItem: "Không đề xuất kênh này" },
@@ -77,8 +78,8 @@ for (const [browserName, captured] of RUNS) {
         });
 
         const expected = [
-            ...captured.tileButtons.top,
-            ...captured.tileButtons.bottom,
+            ...captured.tileButtons.top.map(() => NAH.button),
+            ...captured.tileButtons.bottom.map(() => CHANNEL.button),
         ].join(" and ");
 
         test(`every tile gets ${expected}`, async () => {
@@ -107,9 +108,8 @@ for (const [browserName, captured] of RUNS) {
                         timeout: 5000,
                     });
                     // Click via the DOM rather than the mouse: captured pages
-                    // have no YouTube CSS, so the absolutely positioned
-                    // buttons of different tiles overlap and a mouse click
-                    // would hit the wrong one.
+                    // have no YouTube CSS, so a button may be hidden or
+                    // covered and a mouse click could miss it.
                     await nahButton.evaluate((el) => el.click());
 
                     // nah.js opens the ⋮ menu, waits for it, then clicks the

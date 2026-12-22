@@ -7,12 +7,14 @@
 //
 // Logged out, YouTube's ⋮ menu has no "Not interested" or "Don't recommend
 // channel" (those need a signed-in account), so this only checks that the
-// buttons appear and that a real click on ⋮ opens the menu where nah.js looks
-// for it. The menu labels are checked by the logged-in live test.
+// buttons appear inside their tiles and that a real click on ⋮ opens the menu
+// where nah.js looks for it. The menu labels are checked by the logged-in live
+// test.
 
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { BROWSERS, launchWithExtension } = require("../e2e/browser");
+const { buttonsOutsideTheirTile } = require("./layout");
 
 // YouTube's first video: public since 2005 and unlikely to disappear.
 const WATCH_URL =
@@ -55,6 +57,10 @@ for (const browserName of BROWSERS) {
             assert.equal(counts.top, counts.tiles, "tiles without a 👎");
             // Mix tiles get no ❌, so there can be fewer ❌ than tiles.
             assert.ok(counts.bottom > 0, "no ❌ buttons at all");
+        });
+
+        test("👎 and ❌ sit inside their sidebar tile", async () => {
+            assert.deepEqual(await buttonsOutsideTheirTile(page), []);
         });
 
         test("a real click on ⋮ opens the menu where nah.js looks for it", async () => {
