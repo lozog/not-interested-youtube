@@ -73,6 +73,10 @@ When YouTube changes its page, update the saved pages along with the fix:
 
 Set YouTube's language to the one you're adding, then paste `scripts/scrape-labels.js` into the browser console. It prints the entry to add to `LABELS` in `src/constants.js`. Run it again on `/feed/subscriptions` for the `SUBSCRIPTION_LABELS` entry.
 
+## Attributions
+
+Icon made by Md Tanvirul Haque from www.flaticon.com
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The icons are from [Lucide](https://lucide.dev): ISC and MIT licenses, included in `src/constants.js`.

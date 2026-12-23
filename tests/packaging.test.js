@@ -40,10 +40,18 @@ function requiredFiles() {
     }
     for (const file of Object.values(manifest.icons ?? {})) files.add(file);
 
-    const optionsPage = manifest.options_ui?.page;
-    if (optionsPage) {
-        files.add(optionsPage);
-        const html = fs.readFileSync(path.join(SRC, optionsPage), "utf8");
+    // A single path, or an object of paths keyed by size.
+    const actionIcon = manifest.action?.default_icon ?? {};
+    const actionIcons =
+        typeof actionIcon === "string"
+            ? [actionIcon]
+            : Object.values(actionIcon);
+    for (const file of actionIcons) files.add(file);
+
+    const pages = [manifest.options_ui?.page, manifest.action?.default_popup];
+    for (const page of pages.filter(Boolean)) {
+        files.add(page);
+        const html = fs.readFileSync(path.join(SRC, page), "utf8");
         for (const [, src] of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) {
             files.add(src);
         }
