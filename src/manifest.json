@@ -22,12 +22,6 @@
             "js": ["constants.js", "nah.js"]
         }
     ],
-    "web_accessible_resources": [
-        {
-            "resources": ["page-bridge.js"],
-            "matches": ["<all_urls>"]
-        }
-    ],
     "icons": {
         "128": "icon.png"
     },

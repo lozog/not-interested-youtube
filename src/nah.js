@@ -9,30 +9,13 @@
         return;
     }
 
-    async function clickButton(button) {
+    function clickButton(button) {
         if (!button || !button.isConnected) {
             logger("no target");
             return;
         }
 
-        const isTouchscreenEnabled = await getFromStorage(
-            "isTouchscreenEnabled",
-        );
-
-        if (!isTouchscreenEnabled) {
-            button.click();
-            return;
-        }
-
-        await ensureBridge();
-
-        const token = Math.random().toString(36).slice(2);
-        button.setAttribute("data-ext-target", token);
-
-        // Post to the same frame the element is in
-        const frameWin = button.ownerDocument.defaultView || window;
-        // use '*' to handle about:blank/srcdoc
-        frameWin.postMessage({ __ext__: "activate", token }, "*");
+        button.click();
     }
 
     const pageLang = document.documentElement.lang;
@@ -355,7 +338,7 @@
 
                 if (notInterestedBtn) {
                     logger("clicking", notInterestedBtn.textContent.trim());
-                    await clickButton(notInterestedBtn);
+                    clickButton(notInterestedBtn);
 
                     // the page may have no preview element
                     const videoPreview =
@@ -374,7 +357,7 @@
             popupWrapper.classList.add("hide-popup");
             try {
                 logger("actionNah pressing button");
-                await clickButton(menuButton);
+                clickButton(menuButton);
 
                 for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
                     const delay =

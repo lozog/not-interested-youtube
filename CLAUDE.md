@@ -7,8 +7,7 @@
 - `src/manifest.json`: the extension manifest. The content scripts are `constants.js` and `nah.js` on `https://*.youtube.com/*`.
 - `src/nah.js`: the content script. Every 2s it scans for video tiles, adds buttons, and on click opens YouTube's ⋮ menu and clicks the matching item by its translated label.
 - `src/constants.js`: `LABELS` (homepage and sidebar) and `SUBSCRIPTION_LABELS` (subscriptions feed), keyed by YouTube's `<html lang>`.
-- `src/options.html` / `src/options.js`: the settings page, shown both as the toolbar button's popup (`action`) and in the browser's extension settings (`options_ui`). Settings are saved to `storage.sync` (`fontSize`, `isDebuggingEnabled`, `shouldHideNahButton`, `shouldHideChannelButton`, `nahButtonLabel`, `channelButtonLabel`, `isTouchscreenEnabled`).
-- `src/touchscreen.js`, `src/page-bridge.js`: experimental touchscreen click support.
+- `src/options.html` / `src/options.js`: the settings page, shown both as the toolbar button's popup (`action`) and in the browser's extension settings (`options_ui`). Settings are saved to `storage.sync` (`fontSize`, `isDebuggingEnabled`, `shouldHideNahButton`, `shouldHideChannelButton`, `nahButtonLabel`, `channelButtonLabel`).
 - `scripts/scrape-labels.js`: paste into the browser console on YouTube, with YouTube's language set to the one you're adding. It prints the `LABELS` entry (or the `SUBSCRIPTION_LABELS` entry, on `/feed/subscriptions`) to add to `constants.js`.
 - `scripts/capture-page.js`: paste into the browser console on a YouTube page (home, watch or subscriptions) to download it as an offline test page for `tests/e2e/pages/`. It keeps a few tiles (skipping ads, and adding a mix tile if the page has one) and the ⋮ menu of the first tile that has one, and replaces tile text, links and IDs with placeholders. Commit captured pages exactly as downloaded: `.prettierignore` excludes them, because reformatting changes the text `nah.js` matches on.
 
@@ -47,4 +46,4 @@ When YouTube changes its page, update the saved pages (re-capture them) along wi
 
 ## Known issues (out of scope for now)
 
-- **Touchscreen mode is broken**: `nah.js` calls `ensureBridge()`, which is defined in `touchscreen.js`, but `touchscreen.js` isn't in the manifest's `content_scripts`. Also, `build.sh` leaves out `touchscreen.js` and `page-bridge.js`.
+None.
