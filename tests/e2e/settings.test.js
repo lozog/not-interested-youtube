@@ -15,8 +15,8 @@ const {
 // The options page fields, with the values a fresh install shows.
 const DEFAULTS = {
     "#font-size": "",
-    "#hide-nah-button": false,
-    "#hide-channel-button": false,
+    "#show-nah-button": true,
+    "#show-channel-button": true,
     "#nah-button-label": "",
     "#channel-button-label": "",
 };
@@ -87,7 +87,7 @@ for (const browserName of BROWSERS) {
         });
 
         test("hiding 👎 leaves only ❌", async () => {
-            await saveSettings(browser, { "#hide-nah-button": true });
+            await saveSettings(browser, { "#show-nah-button": false });
             const page = await openHomepage(browser);
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
                 assert.deepEqual(
@@ -100,7 +100,7 @@ for (const browserName of BROWSERS) {
         });
 
         test("hiding ❌ leaves only 👎", async () => {
-            await saveSettings(browser, { "#hide-channel-button": true });
+            await saveSettings(browser, { "#show-channel-button": false });
             const page = await openHomepage(browser);
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
                 assert.deepEqual(
@@ -167,8 +167,8 @@ for (const browserName of BROWSERS) {
         test("the options page shows the saved settings again", async () => {
             const saved = {
                 "#font-size": "18",
-                "#hide-nah-button": true,
-                "#hide-channel-button": false,
+                "#show-nah-button": false,
+                "#show-channel-button": true,
                 "#nah-button-label": "N",
                 "#channel-button-label": "C",
             };

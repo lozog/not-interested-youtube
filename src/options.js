@@ -5,10 +5,12 @@ const storage =
 document.getElementById("save").addEventListener("click", () => {
     const fontSize = document.getElementById("font-size").value;
     const isDebuggingEnabled = document.getElementById("debug-mode").checked;
+    // The toggles say "Show", but the saved settings say "hide", as they did
+    // in older versions, so existing preferences carry over.
     const shouldHideNahButton =
-        document.getElementById("hide-nah-button").checked;
-    const shouldHideChannelButton = document.getElementById(
-        "hide-channel-button",
+        !document.getElementById("show-nah-button").checked;
+    const shouldHideChannelButton = !document.getElementById(
+        "show-channel-button",
     ).checked;
     const nahButtonLabel = document.getElementById("nah-button-label").value;
     const channelButtonLabel = document.getElementById(
@@ -45,13 +47,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     storage.sync.get("shouldHideNahButton", (data) => {
-        document.getElementById("hide-nah-button").checked =
-            data.shouldHideNahButton || false;
+        document.getElementById("show-nah-button").checked =
+            !data.shouldHideNahButton;
     });
 
     storage.sync.get("shouldHideChannelButton", (data) => {
-        document.getElementById("hide-channel-button").checked =
-            data.shouldHideChannelButton || false;
+        document.getElementById("show-channel-button").checked =
+            !data.shouldHideChannelButton;
     });
 
     storage.sync.get("nahButtonLabel", (data) => {

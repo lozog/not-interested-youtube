@@ -25,6 +25,49 @@
             .wide {
                 width: 48px;
             }
+            .toggleRow {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                cursor: pointer;
+            }
+            /* Draw checkboxes as toggle switches. High contrast mode removes
+               background colors, so it keeps the normal checkboxes. */
+            @media not (forced-colors: active) {
+                [role="switch"] {
+                    appearance: none;
+                    flex: none;
+                    box-sizing: border-box;
+                    width: 36px;
+                    height: 20px;
+                    margin: 0;
+                    padding: 2px;
+                    border-radius: 10px;
+                    background: #858585;
+                    cursor: pointer;
+                    transition: background 0.15s;
+                }
+                [role="switch"]::before {
+                    content: "";
+                    display: block;
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 50%;
+                    background: white;
+                    transition: transform 0.15s;
+                }
+                [role="switch"]:checked {
+                    background: #eb263f;
+                }
+                [role="switch"]:checked::before {
+                    transform: translateX(16px);
+                }
+                [role="switch"]:focus-visible {
+                    outline: 2px solid currentColor;
+                    outline-offset: 2px;
+                }
+            }
         </style>
     </head>
 
@@ -37,20 +80,31 @@
             </label>
         </div>
         <div class="setting">
-            <label>
-                <input type="checkbox" id="debug-mode" /> Enable Debugging
+            <label class="toggleRow">
+                Enable debugging
+                <input type="checkbox" role="switch" id="debug-mode" />
             </label>
         </div>
         <div class="setting">
-            <label>
-                <input type="checkbox" id="hide-nah-button" /> Hide 'Not
-                Interested' Button
+            <label class="toggleRow">
+                Show 'Not interested' button
+                <input
+                    type="checkbox"
+                    role="switch"
+                    id="show-nah-button"
+                    checked
+                />
             </label>
         </div>
         <div class="setting">
-            <label>
-                <input type="checkbox" id="hide-channel-button" /> Hide 'Don't
-                Recommend Channel' Button
+            <label class="toggleRow">
+                Show 'Don't recommend channel' button
+                <input
+                    type="checkbox"
+                    role="switch"
+                    id="show-channel-button"
+                    checked
+                />
             </label>
         </div>
         <div class="setting">
