@@ -146,6 +146,39 @@ for (const browserName of BROWSERS) {
             await page.close();
         });
 
+        test("changes show up on an open YouTube tab without a refresh", async () => {
+            await saveSettings(browser, {});
+            const page = await openHomepage(browser);
+            const before = await buttonsPerTile(page);
+            assert.deepEqual(before[0], { top: [ICON], bottom: [ICON] });
+
+            await saveSettings(browser, {
+                "#font-size": "24",
+                "#show-channel-button": false,
+                "#nah-button-label": "nah",
+            });
+            await page.waitForFunction(
+                () => {
+                    const buttons = [...document.querySelectorAll(".nah-btn")];
+                    return (
+                        buttons.length > 0 &&
+                        buttons.every((b) => b.style.fontSize === "24px")
+                    );
+                },
+                { timeout: 5000 },
+            );
+            const after = await buttonsPerTile(page);
+            assert.equal(after.length, before.length);
+            for (const [i, tile] of after.entries()) {
+                assert.deepEqual(
+                    tile,
+                    { top: ["nah"], bottom: [] },
+                    `tile ${i}`,
+                );
+            }
+            await page.close();
+        });
+
         test("flipping a toggle or typing saves right away", async () => {
             await saveSettings(browser, {});
             const options = await openOptionsPage(browser);

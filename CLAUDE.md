@@ -5,7 +5,7 @@
 "Nah" is a browser extension (Firefox and Chrome, Manifest V3) that adds one-click 👎 "Not interested" and ❌ "Don't recommend channel" buttons to YouTube video tiles. It is plain JavaScript with no build step and no framework.
 
 - `src/manifest.json`: the extension manifest. The content scripts are `constants.js` and `nah.js` on `https://*.youtube.com/*`.
-- `src/nah.js`: the content script. Every 2s it scans for video tiles, adds buttons, and on click opens YouTube's ⋮ menu and clicks the matching item by its translated label.
+- `src/nah.js`: the content script. Every 2s it scans for video tiles, adds buttons, and on click opens YouTube's ⋮ menu and clicks the matching item by its translated label. When a setting changes, it replaces the buttons already on the page.
 - `src/constants.js`: `LABELS` (homepage and sidebar) and `SUBSCRIPTION_LABELS` (subscriptions feed), keyed by YouTube's `<html lang>`.
 - `src/options.html` / `src/options.js`: the settings page, shown both as the toolbar button's popup (`action`) and in the browser's extension settings (`options_ui`). Each setting is saved as soon as it changes, to `storage.sync` (`fontSize`, `isDebuggingEnabled`, `shouldHideNahButton`, `shouldHideChannelButton`, `nahButtonLabel`, `channelButtonLabel`).
 - `scripts/scrape-labels.js`: paste into the browser console on YouTube, with YouTube's language set to the one you're adding. It prints the `LABELS` entry (or the `SUBSCRIPTION_LABELS` entry, on `/feed/subscriptions`) to add to `constants.js`.

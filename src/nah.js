@@ -37,8 +37,11 @@
         return LABELS;
     }
 
-    // keep running so when new videos appear, ie. on page scroll, we add button to them as well
-    setInterval(() => {
+    // goes up each time a setting changes, so a scan that read the old
+    // settings knows not to add buttons
+    let settingsVersion = 0;
+
+    function scan() {
         if (isChannelPage()) return;
 
         // subscriptions
@@ -49,7 +52,23 @@
 
         // not sure if this is needed anymore
         addNahBtns("ytd-compact-video-renderer #dismissible .details");
-    }, 2000);
+    }
+
+    // keep running so when new videos appear, ie. on page scroll, we add button to them as well
+    setInterval(scan, 2000);
+
+    // when a setting changes, replace the buttons already on the page
+    (typeof browser !== "undefined"
+        ? browser.storage
+        : chrome.storage
+    ).onChanged.addListener((changes, area) => {
+        if (area !== "sync") return;
+        settingsVersion++;
+        document
+            .querySelectorAll(".nah-actions")
+            .forEach((actions) => actions.remove());
+        scan();
+    });
 
     const styleEl = document.createElement("style");
     styleEl.textContent = `
@@ -142,6 +161,7 @@
     }
 
     async function addNahBtns(videoBoxSelector) {
+        const startVersion = settingsVersion;
         const nahButtonLabel = (await getFromStorage("nahButtonLabel")) || "👎";
         const nahButton = {
             onClick: actionNah("nah"),
@@ -177,6 +197,9 @@
 
         const fontSizeStorage = await getFromStorage("fontSize");
         const fontSize = fontSizeStorage ? `${fontSizeStorage}px` : null;
+
+        // a setting changed while we were reading them: a newer scan is running
+        if (startVersion !== settingsVersion) return;
 
         try {
             for (const btnToAdd of btnsToAdd) {
