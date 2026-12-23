@@ -20,8 +20,6 @@
 
     const pageLang = document.documentElement.lang;
 
-    logger({ pageLang });
-
     function isChannelPage() {
         const p = window.location.pathname;
         return (
@@ -37,12 +35,26 @@
         return LABELS;
     }
 
-    // goes up each time a setting changes, so a scan that read the old
-    // settings knows not to add buttons
-    let settingsVersion = 0;
+    // browser compatibility
+    const storage =
+        typeof browser !== "undefined" ? browser.storage : chrome.storage;
+
+    // the saved settings, or null until they've loaded
+    let settings = null;
+
+    function loadSettings(onLoaded) {
+        storage.sync.get(null, (saved) => {
+            if (chrome.runtime.lastError) {
+                console.error(chrome.runtime.lastError);
+            }
+            // if they can't be read, keep what we have, or use the defaults
+            settings = saved ?? settings ?? {};
+            onLoaded();
+        });
+    }
 
     function scan() {
-        if (isChannelPage()) return;
+        if (!settings || isChannelPage()) return;
 
         // subscriptions
         addNahBtns("ytd-rich-grid-media #details");
@@ -57,17 +69,17 @@
     // keep running so when new videos appear, ie. on page scroll, we add button to them as well
     setInterval(scan, 2000);
 
+    loadSettings(() => logger({ pageLang }));
+
     // when a setting changes, replace the buttons already on the page
-    (typeof browser !== "undefined"
-        ? browser.storage
-        : chrome.storage
-    ).onChanged.addListener((changes, area) => {
+    storage.onChanged.addListener((changes, area) => {
         if (area !== "sync") return;
-        settingsVersion++;
-        document
-            .querySelectorAll(".nah-actions")
-            .forEach((actions) => actions.remove());
-        scan();
+        loadSettings(() => {
+            document
+                .querySelectorAll(".nah-actions")
+                .forEach((actions) => actions.remove());
+            scan();
+        });
     });
 
     const styleEl = document.createElement("style");
@@ -105,34 +117,8 @@
     `;
     document.head.appendChild(styleEl);
 
-    function getFromStorage(key) {
-        return new Promise((resolve, reject) => {
-            // Check if chrome extension context is still valid
-            if (!chrome || !chrome.runtime || !chrome.runtime.id) {
-                console.error(
-                    "Extension context invalidated - please refresh page",
-                );
-                resolve(false); // Return default value
-                return;
-            }
-
-            // browser compatibility
-            (typeof browser !== "undefined"
-                ? browser.storage
-                : chrome.storage
-            ).sync.get(key, (result) => {
-                if (chrome.runtime.lastError) {
-                    reject(chrome.runtime.lastError);
-                } else {
-                    resolve(result[key]);
-                }
-            });
-        });
-    }
-
-    async function logger(...data) {
-        const isDebuggingEnabled = await getFromStorage("isDebuggingEnabled");
-        if (isDebuggingEnabled) {
+    function logger(...data) {
+        if (settings?.isDebuggingEnabled) {
             console.log("nah.js -", ...data);
         }
     }
@@ -160,46 +146,32 @@
         return svg;
     }
 
-    async function addNahBtns(videoBoxSelector) {
-        const startVersion = settingsVersion;
-        const nahButtonLabel = (await getFromStorage("nahButtonLabel")) || "👎";
+    function addNahBtns(videoBoxSelector) {
         const nahButton = {
             onClick: actionNah("nah"),
             cssClass: "btn-top",
-            textContent: nahButtonLabel,
+            textContent: settings.nahButtonLabel || "👎",
             title: "Not interested",
             icon: "nah",
         };
-        const channelButtonLabel =
-            (await getFromStorage("channelButtonLabel")) || "❌";
         const channelButton = {
             onClick: actionNah("channel"),
             cssClass: "btn-bottom",
-            textContent: channelButtonLabel,
+            textContent: settings.channelButtonLabel || "❌",
             title: "Don't recommend channel",
             icon: "channel",
         };
         const btnsToAdd = [];
-        const shouldHideNahButtonUserPreference = await getFromStorage(
-            "shouldHideNahButton",
-        );
-        const shouldHideChannelButtonUserPreference = await getFromStorage(
-            "shouldHideChannelButton",
-        );
-        if (!shouldHideNahButtonUserPreference) {
+        if (!settings.shouldHideNahButton) {
             btnsToAdd.push(nahButton);
         }
         const isSubscriptionsPage =
             window.location.pathname === "/feed/subscriptions";
-        if (!shouldHideChannelButtonUserPreference && !isSubscriptionsPage) {
+        if (!settings.shouldHideChannelButton && !isSubscriptionsPage) {
             btnsToAdd.push(channelButton);
         }
 
-        const fontSizeStorage = await getFromStorage("fontSize");
-        const fontSize = fontSizeStorage ? `${fontSizeStorage}px` : null;
-
-        // a setting changed while we were reading them: a newer scan is running
-        if (startVersion !== settingsVersion) return;
+        const fontSize = settings.fontSize ? `${settings.fontSize}px` : null;
 
         try {
             for (const btnToAdd of btnsToAdd) {
