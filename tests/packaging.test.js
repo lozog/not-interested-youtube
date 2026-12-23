@@ -13,15 +13,6 @@ const SRC = path.join(ROOT, "src");
 const BUILD_VERSION = `packaging-check-${process.pid}`;
 const ZIP_PATH = path.join(ROOT, "dist", `nah-${BUILD_VERSION}.zip`);
 
-// Files the manifest refers to that build.sh deliberately leaves out.
-const KNOWN_MISSING = [
-    // TODO: page-bridge.js belongs to the experimental touchscreen support,
-    // which is barely used and may be removed rather than fixed. Either add
-    // it to build.sh or remove it from the manifest (along with
-    // touchscreen.js), then delete this entry.
-    "page-bridge.js",
-];
-
 // Every file the extension loads, worked out from the manifest and the
 // pages it points to.
 function requiredFiles() {
@@ -40,10 +31,18 @@ function requiredFiles() {
     }
     for (const file of Object.values(manifest.icons ?? {})) files.add(file);
 
-    const optionsPage = manifest.options_ui?.page;
-    if (optionsPage) {
-        files.add(optionsPage);
-        const html = fs.readFileSync(path.join(SRC, optionsPage), "utf8");
+    // A single path, or an object of paths keyed by size.
+    const actionIcon = manifest.action?.default_icon ?? {};
+    const actionIcons =
+        typeof actionIcon === "string"
+            ? [actionIcon]
+            : Object.values(actionIcon);
+    for (const file of actionIcons) files.add(file);
+
+    const pages = [manifest.options_ui?.page, manifest.action?.default_popup];
+    for (const page of pages.filter(Boolean)) {
+        files.add(page);
+        const html = fs.readFileSync(path.join(SRC, page), "utf8");
         for (const [, src] of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) {
             files.add(src);
         }
@@ -71,14 +70,7 @@ after(() => {
 
 test("built zip contains every file the extension needs", () => {
     const missing = requiredFiles().filter(
-        (file) => !zipContents.includes(file) && !KNOWN_MISSING.includes(file),
+        (file) => !zipContents.includes(file),
     );
     assert.deepEqual(missing, [], "files missing from the build.sh zip");
-});
-
-test("known-missing files are still missing (remove fixed ones from the list)", () => {
-    const nowPresent = KNOWN_MISSING.filter((file) =>
-        zipContents.includes(file),
-    );
-    assert.deepEqual(nowPresent, [], "these are in the zip now");
 });

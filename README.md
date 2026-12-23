@@ -14,6 +14,12 @@ Forked from https://github.com/gurinderhans/not-interested
 
 <img src="img/after.png" width=300 />
 
+## Settings
+
+Click the Nah button in your browser's toolbar to change the size of the buttons or hide either one. Changes save right away and show up on open YouTube tabs without a refresh.
+
+If you don't see the Nah button, click the puzzle piece (Extensions) button in the toolbar. You can pin Nah to the toolbar from there.
+
 ## Manual Install
 
 ### Firefox
@@ -72,6 +78,10 @@ When YouTube changes its page, update the saved pages along with the fix:
 ### Adding a language
 
 Set YouTube's language to the one you're adding, then paste `scripts/scrape-labels.js` into the browser console. It prints the entry to add to `LABELS` in `src/constants.js`. Run it again on `/feed/subscriptions` for the `SUBSCRIPTION_LABELS` entry.
+
+## Attributions
+
+Icon made by Md Tanvirul Haque from www.flaticon.com
 
 ## License
 

@@ -9,35 +9,16 @@
         return;
     }
 
-    async function clickButton(button) {
+    function clickButton(button) {
         if (!button || !button.isConnected) {
             logger("no target");
             return;
         }
 
-        const isTouchscreenEnabled = await getFromStorage(
-            "isTouchscreenEnabled",
-        );
-
-        if (!isTouchscreenEnabled) {
-            button.click();
-            return;
-        }
-
-        await ensureBridge();
-
-        const token = Math.random().toString(36).slice(2);
-        button.setAttribute("data-ext-target", token);
-
-        // Post to the same frame the element is in
-        const frameWin = button.ownerDocument.defaultView || window;
-        // use '*' to handle about:blank/srcdoc
-        frameWin.postMessage({ __ext__: "activate", token }, "*");
+        button.click();
     }
 
     const pageLang = document.documentElement.lang;
-
-    logger({ pageLang });
 
     function isChannelPage() {
         const p = window.location.pathname;
@@ -54,9 +35,26 @@
         return LABELS;
     }
 
-    // keep running so when new videos appear, ie. on page scroll, we add button to them as well
-    setInterval(() => {
-        if (isChannelPage()) return;
+    // browser compatibility
+    const storage =
+        typeof browser !== "undefined" ? browser.storage : chrome.storage;
+
+    // the saved settings, or null until they've loaded
+    let settings = null;
+
+    function loadSettings(onLoaded) {
+        storage.sync.get(null, (saved) => {
+            if (chrome.runtime.lastError) {
+                console.error(chrome.runtime.lastError);
+            }
+            // if they can't be read, keep what we have, or use the defaults
+            settings = saved ?? settings ?? {};
+            onLoaded();
+        });
+    }
+
+    function scan() {
+        if (!settings || isChannelPage()) return;
 
         // subscriptions
         addNahBtns("ytd-rich-grid-media #details");
@@ -66,7 +64,23 @@
 
         // not sure if this is needed anymore
         addNahBtns("ytd-compact-video-renderer #dismissible .details");
-    }, 2000);
+    }
+
+    // keep running so when new videos appear, ie. on page scroll, we add button to them as well
+    setInterval(scan, 2000);
+
+    loadSettings(() => logger({ pageLang }));
+
+    // when a setting changes, replace the buttons already on the page
+    storage.onChanged.addListener((changes, area) => {
+        if (area !== "sync") return;
+        loadSettings(() => {
+            document
+                .querySelectorAll(".nah-actions")
+                .forEach((actions) => actions.remove());
+            scan();
+        });
+    });
 
     const styleEl = document.createElement("style");
     styleEl.textContent = `
@@ -103,34 +117,8 @@
     `;
     document.head.appendChild(styleEl);
 
-    function getFromStorage(key) {
-        return new Promise((resolve, reject) => {
-            // Check if chrome extension context is still valid
-            if (!chrome || !chrome.runtime || !chrome.runtime.id) {
-                console.error(
-                    "Extension context invalidated - please refresh page",
-                );
-                resolve(false); // Return default value
-                return;
-            }
-
-            // browser compatibility
-            (typeof browser !== "undefined"
-                ? browser.storage
-                : chrome.storage
-            ).sync.get(key, (result) => {
-                if (chrome.runtime.lastError) {
-                    reject(chrome.runtime.lastError);
-                } else {
-                    resolve(result[key]);
-                }
-            });
-        });
-    }
-
-    async function logger(...data) {
-        const isDebuggingEnabled = await getFromStorage("isDebuggingEnabled");
-        if (isDebuggingEnabled) {
+    function logger(...data) {
+        if (settings?.isDebuggingEnabled) {
             console.log("nah.js -", ...data);
         }
     }
@@ -158,42 +146,32 @@
         return svg;
     }
 
-    async function addNahBtns(videoBoxSelector) {
-        const nahButtonLabel = (await getFromStorage("nahButtonLabel")) || "👎";
+    function addNahBtns(videoBoxSelector) {
         const nahButton = {
             onClick: actionNah("nah"),
             cssClass: "btn-top",
-            textContent: nahButtonLabel,
+            textContent: settings.nahButtonLabel || "👎",
             title: "Not interested",
             icon: "nah",
         };
-        const channelButtonLabel =
-            (await getFromStorage("channelButtonLabel")) || "❌";
         const channelButton = {
             onClick: actionNah("channel"),
             cssClass: "btn-bottom",
-            textContent: channelButtonLabel,
+            textContent: settings.channelButtonLabel || "❌",
             title: "Don't recommend channel",
             icon: "channel",
         };
         const btnsToAdd = [];
-        const shouldHideNahButtonUserPreference = await getFromStorage(
-            "shouldHideNahButton",
-        );
-        const shouldHideChannelButtonUserPreference = await getFromStorage(
-            "shouldHideChannelButton",
-        );
-        if (!shouldHideNahButtonUserPreference) {
+        if (!settings.shouldHideNahButton) {
             btnsToAdd.push(nahButton);
         }
         const isSubscriptionsPage =
             window.location.pathname === "/feed/subscriptions";
-        if (!shouldHideChannelButtonUserPreference && !isSubscriptionsPage) {
+        if (!settings.shouldHideChannelButton && !isSubscriptionsPage) {
             btnsToAdd.push(channelButton);
         }
 
-        const fontSizeStorage = await getFromStorage("fontSize");
-        const fontSize = fontSizeStorage ? `${fontSizeStorage}px` : null;
+        const fontSize = settings.fontSize ? `${settings.fontSize}px` : null;
 
         try {
             for (const btnToAdd of btnsToAdd) {
@@ -355,7 +333,7 @@
 
                 if (notInterestedBtn) {
                     logger("clicking", notInterestedBtn.textContent.trim());
-                    await clickButton(notInterestedBtn);
+                    clickButton(notInterestedBtn);
 
                     // the page may have no preview element
                     const videoPreview =
@@ -374,7 +352,7 @@
             popupWrapper.classList.add("hide-popup");
             try {
                 logger("actionNah pressing button");
-                await clickButton(menuButton);
+                clickButton(menuButton);
 
                 for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
                     const delay =

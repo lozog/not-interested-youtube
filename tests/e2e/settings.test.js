@@ -15,52 +15,34 @@ const {
 // The options page fields, with the values a fresh install shows.
 const DEFAULTS = {
     "#font-size": "",
-    "#hide-nah-button": false,
-    "#hide-channel-button": false,
+    "#show-nah-button": true,
+    "#show-channel-button": true,
     "#nah-button-label": "",
     "#channel-button-label": "",
 };
 
-// Fills in the options page (defaults plus `changes`) and clicks Save.
+// Fills in the options page (defaults plus `changes`), which saves each field
+// as it changes.
 async function saveSettings(browser, changes) {
     const options = await openOptionsPage(browser);
     try {
-        const values = { ...DEFAULTS, ...changes };
-        await options.evaluate((values) => {
-            for (const [selector, value] of Object.entries(values)) {
-                const input = document.querySelector(selector);
-                if (typeof value === "boolean") input.checked = value;
-                else input.value = value;
-            }
-        }, values);
-        // Clicked through the DOM: where the button sits on screen isn't
-        // what these tests check.
-        await options.$eval("#save", (button) => button.click());
-        try {
-            await options.waitForFunction(
-                () =>
-                    document.getElementById("status").textContent ===
-                    "Settings saved!",
-                { timeout: 5000 },
-            );
-        } catch (err) {
-            // Say what state the page was in, to tell apart a click that
-            // did nothing from a save that never finished.
-            const state = await options.evaluate(async () => {
+        await options.evaluate(
+            async (values) => {
+                for (const [selector, value] of Object.entries(values)) {
+                    const input = document.querySelector(selector);
+                    if (typeof value === "boolean") input.checked = value;
+                    else input.value = value;
+                    // Setting a value from a script doesn't fire this.
+                    input.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+                // Resolves after the saves above, so they're done by then.
                 const api = typeof browser !== "undefined" ? browser : chrome;
-                return {
-                    readyState: document.readyState,
-                    status: document.getElementById("status").textContent,
-                    storage: await new Promise((resolve) =>
-                        api.storage.sync.get(null, resolve),
-                    ),
-                };
-            });
-            throw new Error(
-                `Options page never showed "Settings saved!": ${JSON.stringify(state)}`,
-                { cause: err },
-            );
-        }
+                await new Promise((resolve) =>
+                    api.storage.sync.get(null, resolve),
+                );
+            },
+            { ...DEFAULTS, ...changes },
+        );
     } finally {
         await options.close();
     }
@@ -87,7 +69,7 @@ for (const browserName of BROWSERS) {
         });
 
         test("hiding 👎 leaves only ❌", async () => {
-            await saveSettings(browser, { "#hide-nah-button": true });
+            await saveSettings(browser, { "#show-nah-button": false });
             const page = await openHomepage(browser);
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
                 assert.deepEqual(
@@ -100,7 +82,7 @@ for (const browserName of BROWSERS) {
         });
 
         test("hiding ❌ leaves only 👎", async () => {
-            await saveSettings(browser, { "#hide-channel-button": true });
+            await saveSettings(browser, { "#show-channel-button": false });
             const page = await openHomepage(browser);
             for (const [i, tile] of (await buttonsPerTile(page)).entries()) {
                 assert.deepEqual(
@@ -164,11 +146,62 @@ for (const browserName of BROWSERS) {
             await page.close();
         });
 
+        test("changes show up on an open YouTube tab without a refresh", async () => {
+            await saveSettings(browser, {});
+            const page = await openHomepage(browser);
+            const before = await buttonsPerTile(page);
+            assert.deepEqual(before[0], { top: [ICON], bottom: [ICON] });
+
+            await saveSettings(browser, {
+                "#font-size": "24",
+                "#show-channel-button": false,
+                "#nah-button-label": "nah",
+            });
+            await page.waitForFunction(
+                () => {
+                    const buttons = [...document.querySelectorAll(".nah-btn")];
+                    return (
+                        buttons.length > 0 &&
+                        buttons.every((b) => b.style.fontSize === "24px")
+                    );
+                },
+                { timeout: 5000 },
+            );
+            const after = await buttonsPerTile(page);
+            assert.equal(after.length, before.length);
+            for (const [i, tile] of after.entries()) {
+                assert.deepEqual(
+                    tile,
+                    { top: ["nah"], bottom: [] },
+                    `tile ${i}`,
+                );
+            }
+            await page.close();
+        });
+
+        test("flipping a toggle or typing saves right away", async () => {
+            await saveSettings(browser, {});
+            const options = await openOptionsPage(browser);
+            await options.$eval("#show-nah-button", (input) => input.click());
+            // Real key presses, with the field still focused at the end.
+            await options.focus("#channel-button-label");
+            await options.keyboard.type("no");
+            const saved = await options.evaluate(() => {
+                const api = typeof browser !== "undefined" ? browser : chrome;
+                return new Promise((resolve) =>
+                    api.storage.sync.get(null, resolve),
+                );
+            });
+            await options.close();
+            assert.equal(saved.shouldHideNahButton, true);
+            assert.equal(saved.channelButtonLabel, "no");
+        });
+
         test("the options page shows the saved settings again", async () => {
             const saved = {
                 "#font-size": "18",
-                "#hide-nah-button": true,
-                "#hide-channel-button": false,
+                "#show-nah-button": false,
+                "#show-channel-button": true,
                 "#nah-button-label": "N",
                 "#channel-button-label": "C",
             };
