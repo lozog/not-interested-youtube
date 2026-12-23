@@ -14,6 +14,12 @@ Forked from https://github.com/gurinderhans/not-interested
 
 <img src="img/after.png" width=300 />
 
+## Settings
+
+Click the Nah button in your browser's toolbar to change the size of the buttons or hide either one. Changes save right away and show up on open YouTube tabs without a refresh.
+
+If you don't see the Nah button, click the puzzle piece (Extensions) button in the toolbar. You can pin Nah to the toolbar from there.
+
 ## Manual Install
 
 ### Firefox
