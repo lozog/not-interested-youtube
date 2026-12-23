@@ -1,70 +1,57 @@
 // browser compatibility
-const storage =
-    typeof browser !== "undefined" ? browser.storage : chrome.storage;
+const api = typeof browser !== "undefined" ? browser : chrome;
 
-document.getElementById("save").addEventListener("click", () => {
-    const fontSize = document.getElementById("font-size").value;
-    const isDebuggingEnabled = document.getElementById("debug-mode").checked;
-    // The toggles say "Show", but the saved settings say "hide", as they did
-    // in older versions, so existing preferences carry over.
-    const shouldHideNahButton =
-        !document.getElementById("show-nah-button").checked;
-    const shouldHideChannelButton = !document.getElementById(
-        "show-channel-button",
-    ).checked;
-    const nahButtonLabel = document.getElementById("nah-button-label").value;
-    const channelButtonLabel = document.getElementById(
-        "channel-button-label",
-    ).value;
-
-    // Save the checkbox value in storage
-    storage.sync.set(
-        {
-            fontSize,
-            isDebuggingEnabled,
-            shouldHideNahButton,
-            shouldHideChannelButton,
-            nahButtonLabel,
-            channelButtonLabel,
-        },
-        () => {
-            document.getElementById("status").innerHTML = "Settings saved!";
-            setTimeout(() => {
-                document.getElementById("status").innerHTML = "";
-            }, 5000);
-        },
-    );
+// Each field on the page: the setting it's saved as, and how to convert
+// between the two (`read` gives the value to save, `show` fills in the field).
+const text = {
+    read: (input) => input.value,
+    show: (input, value) => (input.value = value || ""),
+};
+// Older versions saved the icons' emoji as the default labels.
+const label = (emoji) => ({
+    read: text.read,
+    show: (input, value) => text.show(input, value === emoji ? "" : value),
 });
+const toggle = {
+    read: (input) => input.checked,
+    show: (input, value) => (input.checked = !!value),
+};
+// The toggle says "Show", but the saved setting says "hide", as it did in
+// older versions, so existing preferences carry over.
+const invertedToggle = {
+    read: (input) => !input.checked,
+    show: (input, value) => (input.checked = !value),
+};
 
-document.addEventListener("DOMContentLoaded", () => {
-    storage.sync.get("fontSize", (data) => {
-        document.getElementById("font-size").value = data.fontSize || "";
-    });
+const FIELDS = {
+    "font-size": { key: "fontSize", ...text },
+    "debug-mode": { key: "isDebuggingEnabled", ...toggle },
+    "show-nah-button": { key: "shouldHideNahButton", ...invertedToggle },
+    "show-channel-button": {
+        key: "shouldHideChannelButton",
+        ...invertedToggle,
+    },
+    "nah-button-label": { key: "nahButtonLabel", ...label("👎") },
+    "channel-button-label": { key: "channelButtonLabel", ...label("❌") },
+};
 
-    storage.sync.get("isDebuggingEnabled", (data) => {
-        document.getElementById("debug-mode").checked =
-            data.isDebuggingEnabled || false;
+// Save each setting as soon as it changes. "input" rather than "change",
+// which text fields only fire on losing focus: closing the popup while still
+// typing would lose the change.
+for (const [id, { key, read }] of Object.entries(FIELDS)) {
+    const input = document.getElementById(id);
+    input.addEventListener("input", () => {
+        api.storage.sync.set({ [key]: read(input) }, () => {
+            const error = api.runtime.lastError;
+            document.getElementById("status").textContent = error
+                ? `Couldn't save: ${error.message}`
+                : "";
+        });
     });
+}
 
-    storage.sync.get("shouldHideNahButton", (data) => {
-        document.getElementById("show-nah-button").checked =
-            !data.shouldHideNahButton;
-    });
-
-    storage.sync.get("shouldHideChannelButton", (data) => {
-        document.getElementById("show-channel-button").checked =
-            !data.shouldHideChannelButton;
-    });
-
-    storage.sync.get("nahButtonLabel", (data) => {
-        document.getElementById("nah-button-label").value =
-            data.nahButtonLabel === "👎" ? "" : data.nahButtonLabel || "";
-    });
-
-    storage.sync.get("channelButtonLabel", (data) => {
-        document.getElementById("channel-button-label").value =
-            data.channelButtonLabel === "❌"
-                ? ""
-                : data.channelButtonLabel || "";
-    });
+api.storage.sync.get(null, (settings) => {
+    for (const [id, { key, show }] of Object.entries(FIELDS)) {
+        show(document.getElementById(id), settings[key]);
+    }
 });

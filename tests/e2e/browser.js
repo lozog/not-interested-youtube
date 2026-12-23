@@ -83,21 +83,21 @@ async function openOptionsPage(browser) {
     const deadline = Date.now() + 10_000;
     for (;;) {
         try {
-            await page.waitForSelector("#save", { timeout: 2000 });
+            await page.waitForSelector("#font-size", { timeout: 2000 });
             break;
         } catch (err) {
             if (Date.now() > deadline) throw err;
             await new Promise((resolve) => setTimeout(resolve, 100));
         }
     }
-    // The Save button comes before <script src="options.js"> in the page, so
-    // wait for the whole page, or Save may be clicked before options.js has
-    // attached its click handler.
+    // The fields come before <script src="options.js"> in the page, so wait
+    // for the whole page, or a field may be changed before options.js is
+    // listening for changes.
     await page.waitForFunction(() => document.readyState === "complete", {
         timeout: 5000,
     });
-    // options.js reads each setting with storage.sync.get() on load. A get
-    // of our own resolves after those, so the fields are filled in by then.
+    // options.js reads the settings with storage.sync.get() on load. A get
+    // of our own resolves after that one, so the fields are filled in by then.
     await page.evaluate(() => {
         const api = typeof browser !== "undefined" ? browser : chrome;
         return new Promise((resolve) => api.storage.sync.get(null, resolve));
