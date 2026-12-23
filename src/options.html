@@ -18,19 +18,20 @@
             #status {
                 padding: 10px 0;
             }
-            .textLabel {
-                width: 24px;
-                border: none;
-            }
-            .wide {
-                width: 48px;
-            }
-            .toggleRow {
+            .setting label {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 12px;
                 cursor: pointer;
+            }
+            input[type="text"] {
+                flex: none;
+                box-sizing: border-box;
+                width: 72px;
+                padding: 4px 6px;
+                border: 1px solid #858585;
+                border-radius: 4px;
             }
             /* Draw checkboxes as toggle switches. High contrast mode removes
                background colors, so it keeps the normal checkboxes. */
@@ -75,18 +76,18 @@
         <h2>Settings</h2>
         <div class="setting">
             <label>
-                <input type="text" id="font-size" class="textLabel wide" />
-                Button size (px) - leave blank for default
+                Button size in pixels
+                <input type="text" id="font-size" placeholder="default" />
             </label>
         </div>
         <div class="setting">
-            <label class="toggleRow">
+            <label>
                 Enable debugging
                 <input type="checkbox" role="switch" id="debug-mode" />
             </label>
         </div>
         <div class="setting">
-            <label class="toggleRow">
+            <label>
                 Show 'Not interested' button
                 <input
                     type="checkbox"
@@ -97,7 +98,7 @@
             </label>
         </div>
         <div class="setting">
-            <label class="toggleRow">
+            <label>
                 Show 'Don't recommend channel' button
                 <input
                     type="checkbox"
@@ -109,24 +110,18 @@
         </div>
         <div class="setting">
             <label>
-                <input
-                    type="text"
-                    id="nah-button-label"
-                    class="textLabel"
-                    placeholder="icon"
-                />
-                'Not Interested' button label - leave blank for icon
+                'Not interested' button label
+                <input type="text" id="nah-button-label" placeholder="icon" />
             </label>
         </div>
         <div class="setting">
             <label>
+                'Don't recommend channel' button label
                 <input
                     type="text"
                     id="channel-button-label"
-                    class="textLabel"
                     placeholder="icon"
                 />
-                'Don't Recommend Channel' button label - leave blank for icon
             </label>
         </div>
 
